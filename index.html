@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en" style="--accent: #ffcc00;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ITX TALHA | Premium Information Portal</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        :root {
+            --accent: #ffcc00; /* Gold color from the image */
+            --glass-bg: rgba(10, 10, 10, 0.95);
+            --glass-border: rgba(255, 255, 255, 0.05);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: #000;
+            color: #fff;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #matrix { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.15; }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .header h1 {
+            color: var(--accent);
+            font-size: 1.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+            font-weight: 800;
+        }
+
+        .header p {
+            color: #888;
+            font-size: 0.8rem;
+            margin-bottom: 30px;
+        }
+
+        .search-box {
+            background: rgba(20, 20, 20, 0.8);
+            border: 1px solid #333;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        #targetInput {
+            width: 100%;
+            background: transparent;
+            border: 1px solid #444;
+            border-radius: 8px;
+            color: #fff;
+            padding: 15px;
+            font-size: 1rem;
+            text-align: center;
+            margin-bottom: 15px;
+            outline: none;
+        }
+
+        .btn-search {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(to bottom, #ffcc00, #b8860b);
+            border: none;
+            border-radius: 8px;
+            color: #000;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid #222;
+            padding: 15px 5px;
+            border-radius: 10px;
+        }
+
+        .stat-card h2 { color: var(--accent); font-size: 1.2rem; }
+        .stat-card p { font-size: 0.6rem; color: #666; text-transform: uppercase; margin-top: 5px; }
+
+        .footer {
+            margin-top: 20px;
+            font-size: 0.7rem;
+            color: #444;
+        }
+
+        .whatsapp-btn {
+            background: #25D366;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            margin: 20px 0;
+        }
+
+        .result-card {
+            background: #111;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: left;
+            border-left: 4px solid var(--accent);
+        }
+
+        .info-row { margin-bottom: 10px; border-bottom: 1px solid #222; padding-bottom: 5px; }
+        .info-row span { font-size: 0.6rem; color: #555; display: block; }
+        .info-row b { color: var(--accent); font-size: 0.9rem; }
+    </style>
+</head>
+<body onload="initMatrix()">
+
+<canvas id="matrix"></canvas>
+
+<div class="container">
+    <div class="header">
+        <h1>ITX TALHA SIM DATABASE</h1>
+        <p>Premium Golden Information Portal</p>
+        <div style="width: 80px; height: 2px; background: var(--accent); margin: 0 auto 30px;"></div>
+    </div>
+
+    <div class="search-box">
+        <input type="text" id="targetInput" placeholder="Enter Phone or CNIC (e.g. 03001234567)">
+        <button class="btn-search" onclick="performSearch()">SEARCH</button>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h2 id="userCount">228</h2>
+            <p>Total Users</p>
+        </div>
+        <div class="stat-card">
+            <h2 id="checkCount">1,030</h2>
+            <p>Total Checks</p>
+        </div>
+        <div class="stat-card">
+            <h2 style="color: #00ff88;">LIVE</h2>
+            <p>Status</p>
+        </div>
+    </div>
+
+    <p style="font-size: 0.7rem; color: #777; letter-spacing: 2px;">POWERED BY ITX GURU</p>
+
+    <a href="https://wa.me/923290611098" class="whatsapp-btn">
+        <span>WhatsApp</span>
+    </a>
+
+    <div id="results"></div>
+
+    <div class="footer">
+        © 2026 ITX TALHA SIM DATABASE PREMIUM. All Rights Reserved.<br>
+        Owner: ITX GURU
+    </div>
+</div>
+
+<script>
+    function initMatrix() {
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        const letters = "01010189@#$%^&*";
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+        function draw() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.05)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#333"; // Subtle matrix color
+            ctx.font = fontSize + "px monospace";
+            for (let i = 0; i < drops.length; i++) {
+                ctx.fillText(letters[Math.floor(Math.random()*letters.length)], i*fontSize, drops[i]*fontSize);
+                if (drops[i]*fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(draw, 33);
+    }
+
+    async function performSearch() {
+        const val = document.getElementById('targetInput').value;
+        const resDiv = document.getElementById('results');
+        
+        if(val.length < 5) {
+            alert("Please enter a valid number or CNIC");
+            return;
+        }
+
+        resDiv.innerHTML = '<p style="color:var(--accent); font-size:0.8rem; margin-top:20px;">FETCHING FROM CORE DATABASE...</p>';
+
+        try {
+            // Note: Replace with your actual working API link
+            const response = await fetch(`https://howler-database-api.vercel.app/api/data?phone=${val}`);
+            const data = await response.json();
+            resDiv.innerHTML = '';
+
+            if(data.success && data.records) {
+                data.records.forEach(rec => {
+                    const card = document.createElement('div');
+                    card.className = 'result-card';
+                    card.innerHTML = `
+                        <div class="info-row"><span>NAME</span><b>${rec.Name}</b></div>
+                        <div class="info-row"><span>PHONE</span><b>${rec.Mobile}</b></div>
+                        <div class="info-row"><span>CNIC</span><b>${rec.CNIC}</b></div>
+                        <div class="info-row"><span>ADDRESS</span><b>${rec.Address || "Not Available"}</b></div>
+                    `;
+                    resDiv.appendChild(card);
+                });
+                // Increment check count for effect
+                let count = parseInt(document.getElementById('checkCount').innerText.replace(',',''));
+                document.getElementById('checkCount').innerText = (count + 1).toLocaleString();
+            } else {
+                resDiv.innerHTML = '<p style="color:#ff4747; margin-top:20px;">NO RECORD FOUND</p>';
+            }
+        } catch (e) {
+            resDiv.innerHTML = '<p style="color:#ff4747; margin-top:20px;">DATABASE OFFLINE</p>';
+        }
+    }
+</script>
+
+</body>
+</html>
